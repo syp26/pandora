@@ -92,6 +92,7 @@
 <body>
 <header>
   <h1>신용판도라 <span>AI 패키지 플래너</span></h1>
+  <a href="./" style="margin-left:auto;font-size:13px;color:var(--sub);text-decoration:none;order:3">← 신용판도라 홈</a>
   <p>제품과 용도만 알려주세요. 박스 유형, 재질, 공정, 가격대, 납기를 추천하고 내 로고를 입힌 3D로 보여드립니다.</p>
 </header>
 
@@ -247,6 +248,27 @@
    1. 설정
    ========================================================= */
 const KAKAO_URL = "https://pf.kakao.com/_LWuKxl/chat";
+const GA4_ID = "G-9LV07JX4B7";   // 신용판도라 GA4 (홈페이지와 같은 속성)
+
+/* GA4 이벤트: planner_recommend(추천받기) · generate_lead(연락처 입력, method=planner) · planner_kakao(카톡 상담) · planner_copy(요약 복사) */
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+const GA_ON = !!GA4_ID && /shinyongpandora\.com$|github\.io$/.test(location.hostname);
+if(GA_ON){
+  const ga=document.createElement("script"); ga.async=true; ga.src="https://www.googletagmanager.com/gtag/js?id="+GA4_ID; document.head.appendChild(ga);
+  gtag("js", new Date()); gtag("config", GA4_ID);
+}
+function track(name, params){ try{ if(GA_ON) gtag("event", name, params||{}); }catch(e){} }
+
+/* 유입 경로: 홈페이지가 저장한 값(pandora_source)을 이어받고, 없으면 직접 판별 */
+let SOURCE="";
+try{ SOURCE = sessionStorage.getItem("pandora_source") || ""; }catch(e){}
+if(!SOURCE){
+  const from = new URLSearchParams(location.search).get("from");
+  let host=""; try{ host = document.referrer ? new URL(document.referrer).hostname : ""; }catch(e){}
+  SOURCE = from || (host ? host : "직접 방문");
+}
+SOURCE += " → AI 플래너";
 const FORMSPREE = "https://formspree.io/f/mbdpojdl";   // 자동견적과 같은 리드 수신함
 const QUOTE_MODEL = "planner-v1 / 견적모델 v5-2026-11";
 
@@ -706,8 +728,9 @@ $("unlock").addEventListener("click",()=>{
     추천유형:`${s.t.name} (자동견적: ${q.btype})`, 내치수:`${q.w}×${q.d}×${q.h}mm`, 수량:`${won(q.qty)}개`,
     재질:q.mat, 인쇄:`${q.print}도`, 코팅:q.coat, 후가공:q.ppList.join(", ")||"없음", 주요옵션:q.optList.join(", ")||"없음",
     화면견적_최저:s.lo, 화면견적_상한:s.hi, 개당예산:inputCache.budget||"-", 견적모델:QUOTE_MODEL,
-    회사명:name, 연락처:phone, 이메일:email
+    회사명:name, 연락처:phone, 이메일:email, 유입경로:SOURCE
   };
+  track("generate_lead",{method:"planner", box_type:s.t.name});
   try{ fetch(FORMSPREE,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)}).catch(()=>{}); }catch(e){}
   render(state.altIdx); renderAlts();
   toast("예상 단가를 열었어요. 담당자가 영업일 1일 안에 연락드립니다.");
@@ -743,6 +766,7 @@ $("go").addEventListener("click",()=>{
   $("empty").style.display="none"; $("vtools").style.display="flex";
   $("result").classList.add("show"); state.spin=true; state.open=false;
   render(0); renderAlts();
+  track("planner_recommend",{industry:inputCache.ind, usage:inputCache.use, mood:inputCache.mood, box_type:specs[0].t.name});
   if(window.innerWidth<980) document.querySelector(".viewer").scrollIntoView({behavior:"smooth"});
 });
 
@@ -771,8 +795,9 @@ async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true; }
   catch(e){ try{ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch(_){ return false; } }
 }
-$("copy").addEventListener("click",async()=>{ toast(await copyText(summary()) ? "사양 요약을 복사했어요." : "복사가 막혀 있어요. 화면 내용을 직접 복사해 주세요."); });
+$("copy").addEventListener("click",async()=>{ track("planner_copy"); toast(await copyText(summary()) ? "사양 요약을 복사했어요." : "복사가 막혀 있어요. 화면 내용을 직접 복사해 주세요."); });
 $("kakao").addEventListener("click",()=>{
+  track("planner_kakao",{box_type:current?current.t.name:""});
   copyText(summary()).then(ok=>toast(ok ? "사양을 복사했어요. 카카오톡 상담창에 붙여넣기만 하면 됩니다." : "카카오톡 상담창에서 사양을 알려주세요."));
 });
 
