@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신용판도라 AI 패키지 플래너</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --ink:#16181d; --sub:#5b6170; --line:#e3e5ea; --bg:#f6f5f2; --card:#ffffff;
+    --accent:#1f3a5f; --accent2:#c8a35a; --ok:#2f7d4f; --warn:#b5651d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  header{padding:22px 28px 14px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  header h1{margin:0;font-size:20px;letter-spacing:-.3px}
+  header h1 span{color:var(--accent2)}
+  header p{margin:0;color:var(--sub);font-size:13px}
+  .wrap{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px 28px 40px;max-width:1400px;margin:0 auto}
+  @media (max-width:980px){.wrap{grid-template-columns:1fr;padding:16px}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .step{font-size:11px;font-weight:700;color:var(--accent2);letter-spacing:1px;margin-bottom:4px}
+  h2{font-size:15px;margin:0 0 14px}
+  label{display:block;font-size:12px;color:var(--sub);margin:12px 0 6px;font-weight:600}
+  select,input[type=number],input[type=text]{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fff;color:var(--ink);font-family:inherit}
+  .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;user-select:none}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .hint{font-size:11px;color:var(--sub);margin-top:4px}
+  .colorrow{display:flex;gap:8px;align-items:center}
+  input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+  .file{display:flex;align-items:center;gap:10px}
+  .file input{font-size:12px}
+  #logoPrev{width:44px;height:44px;border:1px dashed var(--line);border-radius:8px;object-fit:contain;background:#fafafa}
+  button.primary{width:100%;margin-top:18px;padding:13px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  button.primary:hover{background:#17304f}
+  .right{display:grid;grid-template-rows:auto auto;gap:20px;min-width:0}
+  .viewer{position:relative;height:440px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#ffffff 0%,#ecebe6 70%);border:1px solid var(--line)}
+  #three{width:100%;height:100%;display:block;cursor:grab}
+  #three:active{cursor:grabbing}
+  .vtools{position:absolute;left:14px;bottom:14px;display:flex;gap:6px;flex-wrap:wrap}
+  .vtools button{border:1px solid var(--line);background:rgba(255,255,255,.92);border-radius:8px;padding:7px 11px;font-size:12px;cursor:pointer;font-family:inherit}
+  .vbadge{position:absolute;right:14px;top:14px;background:rgba(22,24,29,.82);color:#fff;font-size:12px;padding:6px 10px;border-radius:8px}
+  .vnote{position:absolute;right:14px;bottom:14px;font-size:11px;color:var(--sub);background:rgba(255,255,255,.85);padding:4px 8px;border-radius:6px}
+  .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--sub);font-size:14px;pointer-events:none}
+  .result{display:none}
+  .result.show{display:block}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+  @media (max-width:720px){.grid4{grid-template-columns:repeat(2,1fr)}}
+  .kpi{border:1px solid var(--line);border-radius:10px;padding:12px}
+  .kpi .k{font-size:11px;color:var(--sub);font-weight:600}
+  .kpi .v{font-size:17px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
+  .kpi .s{font-size:11px;color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:600;width:130px}
+  .why{background:#f8f6f0;border-left:3px solid var(--accent2);padding:10px 12px;border-radius:6px;font-size:13px;margin:14px 0}
+  .budget{padding:10px 12px;border-radius:8px;font-size:13px;margin:12px 0}
+  .budget.ok{background:#eaf5ee;color:var(--ok)}
+  .budget.over{background:#fbf0e6;color:var(--warn)}
+  .alts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+  @media (max-width:720px){.alts{grid-template-columns:1fr}}
+  .alt{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;transition:.15s}
+  .alt:hover{border-color:var(--accent)}
+  .alt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(31,58,95,.15)}
+  .alt b{display:block;font-size:13px}
+  .alt span{font-size:12px;color:var(--sub)}
+  .set{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .set label{display:flex;align-items:center;gap:6px;margin:0;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-weight:500;color:var(--ink);cursor:pointer;font-size:13px}
+  .cta{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .cta a,.cta button{flex:1;min-width:200px;text-align:center;padding:13px;border-radius:10px;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;font-family:inherit;border:0}
+  .kakao{background:#FEE500;color:#191919}
+  .ghost{background:#fff;border:1px solid var(--line)!important;color:var(--ink)}
+  .disclaimer{font-size:11px;color:var(--sub);margin-top:12px}
+  .gate{border:1px solid var(--accent2);background:#fbf8f1;border-radius:12px;padding:14px;margin:0 0 16px}
+  .gate-t{font-weight:700;font-size:14px}
+  .gate-s{font-size:12px;color:var(--sub);margin:4px 0 10px}
+  .gate-f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;position:relative}
+  @media (max-width:720px){.gate-f{grid-template-columns:1fr}}
+  .gate-f input{padding:9px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit}
+  .gate-f button{border:0;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;padding:9px 14px;cursor:pointer;font-family:inherit}
+  .gate-err{font-size:12px;color:#b3261e;margin-top:6px;min-height:1em}
+  table.moq td{text-align:right;font-variant-numeric:tabular-nums}
+  table.moq td:first-child{text-align:left;color:var(--sub)}
+  table.moq tr.cur td{font-weight:800;color:var(--accent)}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#16181d;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>신용판도라 <span>AI 패키지 플래너</span></h1>
+  <p>제품과 용도만 알려주세요. 박스 유형, 재질, 공정, 가격대, 납기를 추천하고 내 로고를 입힌 3D로 보여드립니다.</p>
+</header>
+
+<div class="wrap">
+  <!-- 입력 -->
+  <div class="card">
+    <div class="step">STEP 1</div>
+    <h2>어떤 제품을 담나요?</h2>
+
+    <label>업종</label>
+    <div class="chips" data-key="industry">
+      <div class="chip on" data-v="cosmetic">화장품</div>
+      <div class="chip" data-v="food">식품 선물세트</div>
+      <div class="chip" data-v="agri">농산물</div>
+      <div class="chip" data-v="medical">치과·의료기기</div>
+      <div class="chip" data-v="gift">기업 답례품</div>
+      <div class="chip" data-v="goods">의류·잡화</div>
+    </div>
+
+    <label>제품 크기 (가로 × 세로 × 높이, mm)</label>
+    <div class="row3">
+      <input type="number" id="pw" value="60" min="10">
+      <input type="number" id="pd" value="40" min="10">
+      <input type="number" id="ph" value="120" min="10">
+    </div>
+    <div class="hint">한 박스에 여러 개를 담는다면 묶음 전체 크기를 넣어 주세요.</div>
+
+    <div class="step" style="margin-top:20px">STEP 2</div>
+    <h2>어떻게 쓰이나요?</h2>
+
+    <label>주요 용도</label>
+    <div class="chips" data-key="usage">
+      <div class="chip on" data-v="display">매장 진열</div>
+      <div class="chip" data-v="giftset">선물·증정</div>
+      <div class="chip" data-v="ship">택배 배송</div>
+    </div>
+
+    <label>원하는 느낌</label>
+    <div class="chips" data-key="mood">
+      <div class="chip on" data-v="minimal">미니멀</div>
+      <div class="chip" data-v="premium">프리미엄</div>
+      <div class="chip" data-v="natural">내추럴·친환경</div>
+      <div class="chip" data-v="vivid">선명·팝</div>
+    </div>
+
+    <div class="row2">
+      <div>
+        <label>수량 (개)</label>
+        <input type="number" id="qty" value="1000" min="100" step="100">
+      </div>
+      <div>
+        <label>개당 예산 (원)</label>
+        <input type="number" id="budget" value="800" min="0" step="50">
+      </div>
+    </div>
+
+    <div class="step" style="margin-top:20px">STEP 3</div>
+    <h2>브랜드를 입혀 볼까요?</h2>
+
+    <div class="row2">
+      <div>
+        <label>브랜드명</label>
+        <input type="text" id="brand" value="MY BRAND" maxlength="18">
+      </div>
+      <div>
+        <label>브랜드 컬러</label>
+        <div class="colorrow"><input type="color" id="color" value="#1f3a5f"><span class="hint" id="colorHex">#1f3a5f</span></div>
+      </div>
+    </div>
+
+    <label>로고 파일 (PNG 권장, 배경 투명)</label>
+    <div class="file">
+      <img id="logoPrev" alt="">
+      <input type="file" id="logo" accept="image/*">
+    </div>
+    <div class="hint">로고는 이 화면에서만 쓰이고 어디에도 저장되지 않습니다.</div>
+
+    <button class="primary" id="go">패키지 추천받기</button>
+  </div>
+
+  <!-- 결과 -->
+  <div class="right">
+    <div class="viewer">
+      <canvas id="three"></canvas>
+      <div class="empty" id="empty">왼쪽 정보를 넣고 [패키지 추천받기]를 누르면 3D로 보여드립니다.</div>
+      <div class="vbadge" id="vbadge" style="display:none"></div>
+      <div class="vtools" id="vtools" style="display:none">
+        <button data-act="open">열기 / 닫기</button>
+        <button data-act="spin">자동 회전</button>
+        <button data-act="front">정면</button>
+        <button data-act="top">윗면</button>
+      </div>
+      <div class="vnote">드래그해서 돌려보세요 · 구조와 비율 참고용</div>
+    </div>
+
+    <div class="card result" id="result">
+      <div class="step">AI 추천 결과</div>
+      <h2 id="rTitle">-</h2>
+
+      <div class="grid4">
+        <div class="kpi"><div class="k">박스 유형</div><div class="v" id="kType">-</div><div class="s" id="kTypeS"></div></div>
+        <div class="kpi"><div class="k">내치수 (mm)</div><div class="v" id="kSize">-</div><div class="s">제품 + 여유 공간</div></div>
+        <div class="kpi"><div class="k">개당 예상 단가 (VAT 별도)</div><div class="v" id="kPrice">-</div><div class="s" id="kTotal"></div></div>
+        <div class="kpi"><div class="k">예상 납기</div><div class="v" id="kLead">-</div><div class="s">시안 확정 후 영업일 기준</div></div>
+      </div>
+
+      <div class="gate" id="gate">
+        <div class="gate-t">정확한 예상 단가와 수량별 비교표 보기</div>
+        <div class="gate-s">연락처를 남기시면 이 사양의 예상 단가(최저~상한)와 수량별 단가를 바로 보여드리고, 담당자가 영업일 1일 안에 확정 견적을 안내드립니다.</div>
+        <div class="gate-f">
+          <input type="text" id="gname" placeholder="회사명 또는 성함" autocomplete="organization">
+          <input type="tel" id="gphone" placeholder="연락처 (010-0000-0000)" autocomplete="tel">
+          <input type="email" id="gemail" placeholder="이메일" autocomplete="email">
+          <input type="text" id="gweb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+          <button type="button" id="unlock">예상 단가 보기</button>
+        </div>
+        <div class="gate-err" id="gateErr"></div>
+      </div>
+      <div class="gate" id="limitBox" style="display:none"><div class="gate-t">오늘 조회 가능한 사양 수를 모두 사용하셨어요</div><div class="gate-s">카카오톡 상담으로 남겨주시면 바로 견적을 안내드립니다.</div></div>
+      <div id="moq" style="display:none">
+        <div class="step" style="margin-top:4px">수량별 예상 단가 (원/EA, VAT 별도)</div>
+        <table class="moq"><tbody id="moqBody"></tbody></table>
+      </div>
+
+      <table>
+        <tr><th>재질</th><td id="tMat"></td></tr>
+        <tr><th>인쇄</th><td id="tPrint"></td></tr>
+        <tr><th>후가공</th><td id="tFin"></td></tr>
+        <tr><th>내부 구성</th><td id="tInner"></td></tr>
+      </table>
+
+      <div class="why" id="why"></div>
+      <div class="budget" id="budgetBox"></div>
+
+      <div class="step" style="margin-top:18px">다른 선택지</div>
+      <div class="alts" id="alts"></div>
+
+      <div class="step" style="margin-top:18px">함께 많이 하는 구성</div>
+      <div class="set" id="set"></div>
+
+      <div class="cta">
+        <a class="kakao" id="kakao" href="https://pf.kakao.com/_LWuKxl/chat" target="_blank" rel="noopener">이 사양으로 카카오톡 상담하기</a>
+        <button class="ghost" id="copy">사양 요약 복사</button>
+      </div>
+      <div class="disclaimer">예상 단가는 신용판도라 자동견적과 같은 계산식으로 산출한 참고 범위이며, 납기는 예상치입니다. 정확한 견적은 상담에서 사양을 확인한 뒤 안내드립니다.</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   1. 설정
+   ========================================================= */
+const KAKAO_URL = "https://pf.kakao.com/_LWuKxl/chat";
+const FORMSPREE = "https://formspree.io/f/mbdpojdl";   // 자동견적과 같은 리드 수신함
+const QUOTE_MODEL = "planner-v1 / 견적모델 v5-2026-11";
+
+// 플래너 박스 유형 → 자동견적 박스 유형 대응, 납기(영업일, 예상치)
+const TYPES = {
+  B:  {name:"B형 단상자",   form:"tuck",   q:"B형 단상자",       lead:[7,10],  desc:"꽂이식 단상자"},
+  Y:  {name:"Y형 뚜껑박스", form:"lid",    q:"상하 싸바리 박스", lead:[12,18], desc:"뚜껑+바닥 합지(싸바리)"},
+  A:  {name:"A형 택배형",   form:"mailer", q:"G형 골판지 박스",  lead:[7,12],  desc:"골판지 택배 박스"},
+  G:  {name:"G형 골판지",   form:"tuck",   q:"G형 골판지 박스",  lead:[7,12],  desc:"골판지 단상자"},
+  H:  {name:"H형 손잡이형", form:"handle", q:"G형 골판지 박스",  lead:[10,14], desc:"손잡이 일체형"},
+  S:  {name:"S형 슬리브형", form:"sleeve", q:"슬리브 박스",      lead:[10,15], desc:"내함+슬리브"},
+};
+
+// 함께 많이 하는 구성 (가격은 상담 시 함께 견적)
+const SET_ITEMS = {
+  bag:{name:"쇼핑백"}, sticker:{name:"봉인 스티커"}, band:{name:"띠지"}, card:{name:"감사 카드"}
+};
+
+/* =========================================================
+   1-1. 단가 엔진: syp26.github.io/quote 자동견적과 같은 계산식
+   (엑셀 '자동견적_20220511_ver1_0' 구조, 실견적 보정값 포함)
+   ※ 단가를 고칠 때는 자동견적 페이지와 이 블록을 같이 고치세요.
+   ========================================================= */
+const MARKUP_LO = 1.3, MARKUP_HI = 1.5, RANGE_HI = MARKUP_HI / MARKUP_LO;
+const SHEETS = {
+  '4x6':      {w:788, h:1094, sum:1882},
+  '640x940':  {w:640, h:940,  sum:1580},
+  '889x1194': {w:889, h:1194, sum:2083},
+};
+const PAPER = {
+  '아이보리':     {'4x6':293275, '640x940':203933, '889x1194':361253},
+  '로얄아이보리': {'4x6':518000, '640x940':360000, '889x1194':638000},
+  '마니라':       {'4x6':195515, '640x940':136406, '889x1194':240984},
+  '갱판지':       {'4x6':197000, '640x940':138000, '889x1194':244000},
+  '아트지':       {'4x6':85000},
+};
+const CORR = {'골판지 (E/B골)':{price:2000,sum:2580}, '골판지 합지':{price:3000,sum:2580}};
+const MAT_PAPER = {
+  '아이보리 300~350g':'아이보리', '로얄아이보리 350g':'로얄아이보리',
+  '크라프트지':'마니라', '식품용 판지':'마니라', '스타드림·특수지':'로얄아이보리',
+};
+const CORR_TYPES = ['G형 골판지 박스','GC형 박스','카톤 박스'];
+const SABARI_TYPES = ['상하 싸바리 박스','표지 싸바리 박스','자석 싸바리 박스'];
+const CONSULT_TYPES = ['자석 싸바리 박스','GC형 박스','기타 (상담 필요)'];
+const COAT_ADD = {'없음':0,'무광 라미네이팅':100,'유광 라미네이팅':100,'오버코팅 (수성)':40,'벨벳 코팅':150};
+const PP = {'박/형압':150,'합지':110,'금박/은박':150,'끈/손잡이':40,'도무송 (칼선)':0,'자석':200,'엠보싱':160,'실크스크린':120};
+const OPT_ADD = {'내부 스펀지 트레이':300, 'PET 투명창':220, '벨벳/천 내피':300};
+const DIE = 100000;
+
+function paperPerEA(prices, devW, devH, qty, extra){
+  const devSum = devW + devH, keys = Object.keys(prices);
+  const fits = k => { const s = SHEETS[k]; return (devW<=s.w && devH<=s.h) || (devW<=s.h && devH<=s.w); };
+  let cand = keys.filter(fits); if(!cand.length) cand = keys;
+  let best = null;
+  cand.forEach(k=>{ const ups = SHEETS[k].sum / devSum; const cost = (prices[k]/500) * (qty/ups + extra) / qty; if(best===null || cost<best) best = cost; });
+  return best;
+}
+function costPerEA(p){
+  const {w,d,h,qty,btype,mat,print,coat,ppList,optList} = p;
+  if(!w||!d||!h||!qty||!btype) return null;
+  const devW = w*2 + d*2 + 50, devH = h + d*2 + 50, printed = Number(print) > 0;
+  let family;
+  if(SABARI_TYPES.includes(btype)) family='sabari';
+  else if(CORR[mat]) family='corr';
+  else if(MAT_PAPER[mat]) family='board';
+  else family = CORR_TYPES.includes(btype) ? 'corr' : 'board';
+  let paper=0, fixed=0, perEa=0;
+  if(family==='corr'){
+    const areaM2 = (2*(w+d)+30) * (h+d) / 1e6;
+    paper = 1088 * areaM2; fixed = 300000 + (printed ? 300000 : 0);
+  } else if(family==='sabari'){
+    paper = (paperPerEA(PAPER['갱판지'], devW, devH, qty, 200)*2 + paperPerEA(PAPER['아트지'], devW, devH, qty, 200)) * 1.61;
+    fixed = 100000 + (printed ? 100000 : 0);
+    perEa = 300 + (btype==='자석 싸바리 박스' ? PP['자석'] : 0);
+  } else {
+    const kind = MAT_PAPER[mat] || '아이보리';
+    paper = paperPerEA(PAPER[kind], devW, devH, qty, 200) * 0.64;
+    fixed = DIE + (printed ? 270000 : 0);
+  }
+  let add = (COAT_ADD[coat]||0);
+  ppList.forEach(x=>{ if(x==='합지' && family==='sabari') return; if(x==='자석' && btype==='자석 싸바리 박스') return; add += (PP[x]||0); });
+  optList.forEach(o=>{
+    if(o==='종이 칸막이 (내부 격판)') add += paperPerEA(PAPER['마니라'], w*2+80+105, d*2+80+50, qty, 200) + DIE/qty + 140;
+    else add += (OPT_ADD[o]||0);
+  });
+  return paper + fixed/qty + perEa + add;
+}
+// 최저 견적단가(원가 × 1.3), 상담 전용 유형이면 null
+function quoteEA(q, qty){
+  if(CONSULT_TYPES.includes(q.btype) || q.ppList.includes('자석')) return null;
+  const c = costPerEA({...q, qty});
+  return c===null ? null : c*MARKUP_LO;
+}
+
+/* 대략 가격(연락처 입력 전 공개용): 정확한 숫자 대신 구간으로 */
+function rough(v){
+  if(v==null) return "상담 후 안내";
+  const step = v<1000 ? 100 : v<5000 ? 500 : 1000;
+  return `약 ${(Math.floor(v/step)*step).toLocaleString("ko-KR")}원대`;
+}
+
+/* 가격 공개 잠금: 연락처 입력 후 24시간, 서로 다른 사양 10건까지 (자동견적과 같은 정책) */
+const UNLOCK_KEY="syp_planner_unlock_v1", UNLOCK_TTL=24*60*60*1000, VIEW_LIMIT=10;
+let UNLOCK_MEM=null;
+function loadUnlock(){
+  let o=UNLOCK_MEM;
+  try{ const s=localStorage.getItem(UNLOCK_KEY); if(s) o=JSON.parse(s); }catch(e){}
+  if(o && o.t && Date.now()-o.t<UNLOCK_TTL && Array.isArray(o.seen)) return o;
+  return null;
+}
+function saveUnlock(o){ UNLOCK_MEM=o; try{ localStorage.setItem(UNLOCK_KEY, JSON.stringify(o)); }catch(e){} }
+function specKey(s){ const q=s.q; return [q.btype,q.w,q.d,q.h,q.qty,q.mat,q.print,q.coat,q.ppList.join(","),q.optList.join(",")].join("|"); }
+function canSee(s){
+  const u=loadUnlock(); if(!u) return "locked";
+  const k=specKey(s);
+  if(u.seen.includes(k)) return "ok";
+  if(u.seen.length>=VIEW_LIMIT) return "limit";
+  u.seen.push(k); saveUnlock(u); return "ok";
+}
+
+/* =========================================================
+   2. 추천 엔진
+   ========================================================= */
+const state = {industry:"cosmetic", usage:"display", mood:"minimal", logo:null, open:false, spin:true, altIdx:0};
+
+document.querySelectorAll(".chips").forEach(g=>{
+  g.addEventListener("click",e=>{
+    const c=e.target.closest(".chip"); if(!c) return;
+    g.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));
+    c.classList.add("on"); state[g.dataset.key]=c.dataset.v;
+  });
+});
+const $=id=>document.getElementById(id);
+$("color").addEventListener("input",e=>{$("colorHex").textContent=e.target.value; if(current) buildBox(current);});
+$("brand").addEventListener("input",()=>{ if(current) buildBox(current); });
+$("logo").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=ev=>{ const img=new Image(); img.onload=()=>{state.logo=img; $("logoPrev").src=ev.target.result; if(current) buildBox(current);}; img.src=ev.target.result; };
+  r.readAsDataURL(f);
+});
+
+function pickPrimary(ind, use, mood, vol){
+  // 용도 우선 → 업종 → 느낌 순서로 결정
+  if(use==="ship") return mood==="premium" ? "A" : "A";
+  if(ind==="agri") return use==="giftset" ? "H" : "G";
+  if(use==="giftset"){
+    if(mood==="premium" || ind==="gift" || ind==="food") return "Y";
+    if(mood==="minimal") return "S";
+    return "H";
+  }
+  // 진열
+  if(ind==="medical") return vol>2500000 ? "G" : "B";
+  if(vol>3000000) return "G";
+  if(mood==="premium") return "S";
+  return "B";
+}
+
+function alternatives(primary, ind, use, mood){
+  const pool = {
+    B:["S","Y"], S:["B","Y"], Y:["S","H"], A:["G","H"], G:["B","A"], H:["Y","G"]
+  }[primary];
+  return [primary, ...pool];
+}
+
+function spec(code, inp){
+  const t=TYPES[code];
+  const {ind,use,mood,qty,w,d,h}=inp;
+  const corr = ["A","G","H"].includes(code);
+  const rigid = code==="Y";
+  // 내치수: 제품 + 여유 공간
+  const pad = rigid?8 : corr?5 : 3;
+  const iw=w+pad, id=d+pad, ih=h+(rigid?6:pad);
+
+  // 자동견적 항목으로 변환
+  let mat, matText;
+  if(rigid){ mat="아이보리 300~350g"; matText = mood==="natural" ? "합지(갱판지) + 크라프트 래핑" : "합지(갱판지) + 아트지 래핑"; }
+  else if(corr){ mat="골판지 (E/B골)"; matText = mood==="natural" ? "크라프트 E골 골판지" : (ih>250||iw>300 ? "B골 골판지" : "E골 골판지"); }
+  else if(mood==="natural"){ mat="크라프트지"; matText="크라프트지"; }
+  else if(ind==="food"){ mat="식품용 판지"; matText="식품용 판지"; }
+  else if(mood==="premium"){ mat="로얄아이보리 350g"; matText="로얄아이보리 350g"; }
+  else { mat="아이보리 300~350g"; matText="아이보리 350g"; }
+  if(code==="S") matText = "내함+슬리브 / " + matText;
+
+  let print = mood==="vivid" ? "4" : mood==="premium" ? "2" : "1";
+  const printText = print==="4" ? "4도(CMYK)" : print==="2" ? "2도(별색)" : "1도";
+
+  let coat = "없음";
+  if(!corr && !rigid){ coat = mood==="vivid" ? "유광 라미네이팅" : (mood==="minimal"||mood==="premium") ? "무광 라미네이팅" : "없음"; }
+
+  const ppList=[];
+  if(mood==="premium"){ ppList.push("금박/은박"); if(!corr) ppList.push("박/형압"); }
+
+  const optList=[]; let innerText="없음(제품 직접 수납)";
+  if(ind==="cosmetic" && (rigid||code==="S")){ optList.push("내부 스펀지 트레이"); innerText="내부 트레이(제품 고정)"; }
+  else if(["food","gift","medical","agri"].includes(ind) && (rigid||corr||code==="S")){ optList.push("종이 칸막이 (내부 격판)"); innerText="종이 칸막이(내부 격판)"; }
+
+  const q={btype:t.q, w:iw, d:id, h:ih, qty, mat, print, coat, ppList, optList};
+  const ea = quoteEA(q, qty);
+  const lo = ea ? Math.round(ea/10)*10 : null;
+  const hi = ea ? Math.round(ea*RANGE_HI/10)*10 : null;
+
+  let [l1,l2]=t.lead; if(mood==="premium"){l1+=2;l2+=3;} if(qty>=10000){l1+=3;l2+=5;}
+
+  return {code, t, q, iw, id, ih, ea, lo, hi, corr, rigid,
+    mat:matText, print:printText+(mood==="natural"?" (콩기름 잉크)":""),
+    fin:[coat!=="없음"?coat:null, ...ppList].filter(Boolean).join(", ")||"없음",
+    inner:innerText, lead:`${l1}~${l2}일`};
+}
+
+function why(s, inp){
+  const u={display:"매장 진열",giftset:"선물·증정",ship:"택배 배송"}[inp.use];
+  const m={minimal:"미니멀",premium:"프리미엄",natural:"내추럴",vivid:"선명한"}[inp.mood];
+  const r={
+    B:`${u}용으로 가장 표준적인 구조입니다. 인쇄 면이 넓어 브랜드를 보여주기 좋고, 단가와 납기 모두 부담이 적습니다.`,
+    S:`내함을 슬리브로 감싸 여는 순간의 경험을 만듭니다. ${m} 무드를 단상자보다 한 단계 높게 보여주면서 합지 박스보다는 가볍습니다.`,
+    Y:`뚜껑을 들어 올리는 구조라 선물 받는 느낌이 가장 강합니다. 합지 래핑으로 단단하고, 재사용 보관 박스로 오래 남습니다.`,
+    A:`택배 배송 중 눌림과 파손을 견디는 골판지 구조입니다. 테이핑 없이 접어 닫는 방식이라 포장 작업도 빨라집니다.`,
+    G:`부피와 무게가 있는 제품을 안정적으로 받쳐줍니다. 골판지 강도에 겉면 인쇄를 더해 진열과 보관을 함께 해결합니다.`,
+    H:`손잡이 일체형이라 쇼핑백 없이 바로 들고 갈 수 있습니다. 선물용 농산물·식품에서 반응이 좋은 구조입니다.`
+  }[s.code];
+  return "<b>추천 이유</b> · "+r;
+}
+
+/* =========================================================
+   3. 3D 뷰어 (three.js)
+   ========================================================= */
+const canvas=$("three");
+const renderer=new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,0.1,100);
+scene.add(new THREE.AmbientLight(0xffffff,0.62));
+const key=new THREE.DirectionalLight(0xffffff,0.75); key.position.set(4,7,5); key.castShadow=true;
+key.shadow.mapSize.set(1024,1024); scene.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,0.3); rim.position.set(-5,3,-4); scene.add(rim);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(30,30), new THREE.ShadowMaterial({opacity:0.12}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+
+const group=new THREE.Group(); scene.add(group);
+let rotY=0.6, rotX=0.42, dist=6, lidObj=null, lidTarget=0, lidCur=0, sleeveObj=null, current=null;
+
+function resize(){
+  const r=canvas.parentElement.getBoundingClientRect();
+  renderer.setSize(r.width,r.height,false); camera.aspect=r.width/r.height; camera.updateProjectionMatrix();
+}
+window.addEventListener("resize",resize); resize();
+
+// 드래그 회전
+let drag=false,px=0,py=0;
+canvas.addEventListener("pointerdown",e=>{drag=true;px=e.clientX;py=e.clientY;state.spin=false;canvas.setPointerCapture(e.pointerId);});
+canvas.addEventListener("pointermove",e=>{ if(!drag) return; rotY+=(e.clientX-px)*0.01; rotX=Math.max(-0.2,Math.min(1.3,rotX+(e.clientY-py)*0.01)); px=e.clientX;py=e.clientY;});
+canvas.addEventListener("pointerup",()=>drag=false);
+canvas.addEventListener("wheel",e=>{e.preventDefault(); dist=Math.max(3,Math.min(12,dist+e.deltaY*0.005));},{passive:false});
+
+function shade(hex, amt){
+  let c=parseInt(hex.slice(1),16), r=(c>>16)+amt, g=((c>>8)&255)+amt, b=(c&255)+amt;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+function isLight(hex){const c=parseInt(hex.slice(1),16);const r=c>>16,g=(c>>8)&255,b=c&255;return (r*299+g*587+b*114)/1000>150;}
+
+function faceTexture(wmm,hmm,opts){
+  const scale=4, W=Math.max(64,Math.round(wmm*scale)), H=Math.max(64,Math.round(hmm*scale));
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const g=cv.getContext("2d");
+  const {bg, fg, logo, brand, mode, kraft, foil}=opts;
+  g.fillStyle=bg; g.fillRect(0,0,W,H);
+  if(kraft){ // 크라프트 질감
+    for(let i=0;i<W*H/60;i++){ g.fillStyle=`rgba(90,60,30,${Math.random()*0.06})`; g.fillRect(Math.random()*W,Math.random()*H,2,1); }
+  }
+  if(opts.flute){ g.strokeStyle="rgba(0,0,0,0.05)"; for(let x=0;x<W;x+=6){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();} }
+  if(mode==="front"||mode==="top"){
+    const min=Math.min(W,H);
+    if(logo){
+      const box=min*0.5, ratio=logo.width/logo.height;
+      let lw=box, lh=box/ratio; if(lh>box){lh=box; lw=box*ratio;}
+      g.drawImage(logo,(W-lw)/2,(H-lh)/2-(brand?min*0.07:0),lw,lh);
+    }
+    if(brand){
+      g.fillStyle=foil||fg; g.textAlign="center"; g.textBaseline="middle";
+      let fs=Math.round(min*(logo?0.09:0.15)); g.font=`700 ${fs}px "Pretendard","Apple SD Gothic Neo",sans-serif`;
+      while(g.measureText(brand).width>W*0.82 && fs>8){fs-=2; g.font=`700 ${fs}px sans-serif`;}
+      const y = logo ? H/2+min*0.3 : H/2;
+      if(logo) g.fillText(brand,W/2,Math.min(H-fs,y)); else g.fillText(brand,W/2,y);
+    }
+  } else if(mode==="side" && brand){
+    g.save(); g.translate(W/2,H/2); if(H>W) g.rotate(-Math.PI/2);
+    g.fillStyle=foil||fg; g.globalAlpha=0.85; g.textAlign="center"; g.textBaseline="middle";
+    const s=Math.min(W,H); g.font=`600 ${Math.round(s*0.22)}px sans-serif`; g.fillText(brand,0,0); g.restore();
+  }
+  const tex=new THREE.CanvasTexture(cv); tex.anisotropy=8; return tex;
+}
+
+function boxMesh(w,h,d,opts,faceModes){
+  // faceModes: [+x,-x,+y,-y,+z,-z]
+  const S=0.01; // mm → 장면 단위
+  const geo=new THREE.BoxGeometry(w*S,h*S,d*S);
+  const dims=[[d,h],[d,h],[w,d],[w,d],[w,h],[w,h]];
+  const mats=faceModes.map((m,i)=>new THREE.MeshStandardMaterial({
+    map:faceTexture(dims[i][0],dims[i][1],{...opts,mode:m}),
+    roughness:opts.rough, metalness:0.02
+  }));
+  const mesh=new THREE.Mesh(geo,mats); mesh.castShadow=true; mesh.receiveShadow=true; return mesh;
+}
+
+function clearGroup(){ while(group.children.length){const o=group.children.pop(); o.traverse(x=>{if(x.geometry)x.geometry.dispose(); if(x.material){[].concat(x.material).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});} lidObj=null; sleeveObj=null; }
+
+function buildBox(s){
+  clearGroup();
+  const color=$("color").value, brand=$("brand").value.trim(), logo=state.logo;
+  const mood=state.mood;
+  const kraft = mood==="natural";
+  const bg = kraft ? "#c9a77c" : (mood==="minimal" ? "#f4f2ee" : color);
+  const fg = kraft ? "#3a2a1a" : (mood==="minimal" ? color : (isLight(color)?"#1b1b1b":"#ffffff"));
+  const foil = mood==="premium" ? "#d4af37" : null;
+  const rough = mood==="premium" ? 0.55 : (s.corr||kraft ? 0.95 : 0.7);
+  const base={bg,fg,logo,brand,kraft,foil,rough,flute:s.corr};
+  const plain={...base,logo:null,brand:null};
+  const S=0.01;
+  // 크기 정규화: 너무 크거나 작으면 보기 좋게
+  const maxDim=Math.max(s.iw,s.id,s.ih); const k = 220/maxDim;
+  const w=s.iw*k, d=s.id*k, h=s.ih*k;
+
+  if(s.t.form==="lid"){
+    const baseH=h*0.92;
+    const bottom=boxMesh(w,baseH,d,{...plain,bg:shade(bg,-12)},["plain","plain","plain","plain","plain","plain"]);
+    bottom.position.y=baseH*S/2; group.add(bottom);
+    const lidH=h*0.32, t=4;
+    const lid=boxMesh(w+t,lidH,d+t,base,["side","side","top","plain","side","side"]);
+    const pivot=new THREE.Group(); pivot.position.set(0,0,0); lid.position.y=0; pivot.add(lid);
+    pivot.userData={baseY:h*S - lidH*S/2 + 0.02, lidH:lidH*S};
+    pivot.position.y=pivot.userData.baseY; group.add(pivot); lidObj=pivot;
+  } else if(s.t.form==="sleeve"){
+    const tray=boxMesh(w-2,h-2,d,{...plain,bg:kraft?"#b8936a":shade(bg,-25)},["plain","plain","plain","plain","plain","plain"]);
+    tray.position.y=(h-2)*S/2; group.add(tray);
+    // 슬리브는 좌우가 열린 띠라 좌우 면을 숨김
+    const sleeve=boxMesh(w+2,h+2,d+3,base,["none","none","plain","plain","front","front"]);
+    sleeve.material[0].visible=false; sleeve.material[1].visible=false;
+    sleeve.position.y=(h+2)*S/2; group.add(sleeve); sleeveObj=sleeve; sleeveObj.userData={w:(w+2)*S};
+  } else if(s.t.form==="handle"){
+    const body=boxMesh(w,h,d,base,["side","side","plain","plain","front","front"]);
+    body.position.y=h*S/2; group.add(body);
+    const hdl=new THREE.Mesh(new THREE.BoxGeometry(w*0.9*S,h*0.28*S,3*S), new THREE.MeshStandardMaterial({color:new THREE.Color(kraft?"#c9a77c":shade(bg,-10)),roughness:0.9}));
+    hdl.position.y=h*S+h*0.14*S; hdl.castShadow=true; group.add(hdl);
+    const hole=new THREE.Mesh(new THREE.BoxGeometry(w*0.35*S,h*0.07*S,3.4*S), new THREE.MeshStandardMaterial({color:0x222222}));
+    hole.position.y=h*S+h*0.17*S; group.add(hole);
+  } else if(s.t.form==="mailer"){
+    const body=boxMesh(w,h,d,base,["side","side","top","plain","side","side"]);
+    body.position.y=h*S/2; group.add(body);
+    const lip=new THREE.Mesh(new THREE.BoxGeometry(w*S*0.98,0.6*S,0.6*S), new THREE.MeshStandardMaterial({color:0x000000,transparent:true,opacity:0.18}));
+    lip.position.set(0,h*S*0.995,d*S*0.5); group.add(lip);
+  } else { // tuck
+    const body=boxMesh(w,h,d,base,["side","side","top","plain","front","front"]);
+    body.position.y=h*S/2; group.add(body);
+    const tuck=new THREE.Mesh(new THREE.BoxGeometry(w*S*1.001,0.4*S,d*S*1.001), new THREE.MeshStandardMaterial({color:0x000000,transparent:true,opacity:0.12}));
+    tuck.position.y=h*S-6*S; group.add(tuck);
+  }
+  const hMax=h*S; group.userData.h=hMax;
+  dist = Math.max(4, Math.max(w,h,d)*S*3.2);
+  lidCur=0; lidTarget=state.open?1:0;
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  if(state.spin && !drag) rotY+=0.004;
+  const h=group.userData.h||1;
+  camera.position.set(Math.sin(rotY)*Math.cos(rotX)*dist, h*0.55+Math.sin(rotX)*dist, Math.cos(rotY)*Math.cos(rotX)*dist);
+  camera.lookAt(0,h*0.5,0);
+  lidCur += (lidTarget-lidCur)*0.08;
+  if(lidObj){ lidObj.position.y = lidObj.userData.baseY + lidCur*lidObj.userData.lidH*1.1; lidObj.rotation.z = lidCur*0.12; lidObj.position.x = lidCur*lidObj.userData.lidH*0.6; }
+  if(sleeveObj){ sleeveObj.position.x = lidCur*sleeveObj.userData.w*0.7; }
+  renderer.render(scene,camera);
+}
+animate();
+
+$("vtools").addEventListener("click",e=>{
+  const a=e.target.dataset.act; if(!a) return;
+  if(a==="open"){state.open=!state.open; lidTarget=state.open?1:0; if(!lidObj&&!sleeveObj) toast("이 유형은 열림 동작 없이 외형만 보여드려요.");}
+  if(a==="spin") state.spin=!state.spin;
+  if(a==="front"){rotY=0;rotX=0.15;state.spin=false;}
+  if(a==="top"){rotX=1.25;state.spin=false;}
+});
+
+/* =========================================================
+   4. 화면 연결
+   ========================================================= */
+let inputCache=null, specs=[];
+function readInput(){
+  return {ind:state.industry,use:state.usage,mood:state.mood,
+    w:+$("pw").value||60,d:+$("pd").value||40,h:+$("ph").value||120,
+    qty:+$("qty").value||1000,budget:+$("budget").value||0};
+}
+const won=n=>n.toLocaleString("ko-KR");
+
+function priceView(s){
+  // 연락처 입력 전: 대략 구간 / 입력 후: 정확한 범위 + 수량별 표
+  const inp=inputCache;
+  $("gate").style.display="none"; $("limitBox").style.display="none"; $("moq").style.display="none";
+  if(s.ea==null){ $("kPrice").textContent="상담 후 안내"; $("kTotal").textContent="사양 확인 후 견적"; return "consult"; }
+  const st=canSee(s);
+  if(st!=="ok"){
+    $("kPrice").textContent=rough(s.ea);
+    $("kTotal").textContent=`${won(inp.qty)}개 기준 · 정확한 단가는 아래에서`;
+    if(st==="locked"){
+      $("gate").style.display="block";
+      try{ const c=JSON.parse(localStorage.getItem("syp_last_contact_v1")||"null"); if(c){ if(!$("gname").value)$("gname").value=c.name||""; if(!$("gphone").value)$("gphone").value=c.phone||""; if(!$("gemail").value)$("gemail").value=c.email||""; } }catch(e){}
+    } else $("limitBox").style.display="block";
+    return st;
+  }
+  $("kPrice").textContent=`${won(s.lo)}~${won(s.hi)}원`;
+  $("kTotal").textContent=`총 ${won(Math.round(s.lo*inp.qty/10000))}~${won(Math.round(s.hi*inp.qty/10000))}만 원 (${won(inp.qty)}개)`;
+  const rows=[300,500,1000,2000,3000,5000,10000].map(n=>{
+    const e=quoteEA(s.q,n); if(!e) return "";
+    return `<tr class="${n===inp.qty?"cur":""}"><td>${won(n)}개</td><td>${won(Math.round(e/10)*10)} ~ ${won(Math.round(e*RANGE_HI/10)*10)}</td></tr>`;
+  }).join("");
+  $("moqBody").innerHTML=rows; $("moq").style.display="block";
+  return "ok";
+}
+
+function render(idx){
+  const s=specs[idx]; current=s; state.altIdx=idx;
+  const inp=inputCache;
+  $("rTitle").textContent = `${s.t.name} · ${s.t.desc}`;
+  $("kType").textContent = s.t.name.split(" ")[0];
+  $("kTypeS").textContent = s.t.desc;
+  $("kSize").textContent = `${s.iw}×${s.id}×${s.ih}`;
+  $("kLead").textContent = s.lead;
+  $("tMat").textContent=s.mat; $("tPrint").textContent=s.print; $("tFin").textContent=s.fin; $("tInner").textContent=s.inner;
+  $("why").innerHTML = why(s,inp);
+  priceView(s);
+  const bb=$("budgetBox"); bb.style.display="";
+  if(inp.budget>0 && s.ea!=null){
+    if(s.lo<=inp.budget){ bb.className="budget ok"; bb.textContent = s.hi<=inp.budget ? `예산(${won(inp.budget)}원) 안에서 제작 가능한 사양입니다.` : `예산(${won(inp.budget)}원) 근처입니다. 후가공을 조정하면 맞출 수 있습니다.`; }
+    else { bb.className="budget over"; bb.textContent = `예산(${won(inp.budget)}원)보다 높습니다. 후가공을 줄이거나, 수량을 늘리거나, 아래 다른 선택지를 비교해 보세요.`; }
+  } else bb.style.display="none";
+  document.querySelectorAll(".alt").forEach((a,i)=>a.classList.toggle("on",i===idx));
+  $("vbadge").textContent = s.t.name; $("vbadge").style.display="block";
+  buildBox(s);
+}
+
+$("unlock").addEventListener("click",()=>{
+  if($("gweb").value) return; // 봇 방지
+  const name=$("gname").value.trim(), phone=$("gphone").value.trim(), email=$("gemail").value.trim();
+  const digits=phone.replace(/\D/g,""), err=$("gateErr");
+  if(!name){ err.textContent="회사명 또는 성함을 입력해 주세요."; return; }
+  if(digits.length<9||digits.length>11){ err.textContent="연락처를 정확히 입력해 주세요."; return; }
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ err.textContent="이메일을 정확히 입력해 주세요."; return; }
+  err.textContent="";
+  saveUnlock({t:Date.now(), seen:[]});
+  try{ localStorage.setItem("syp_last_contact_v1", JSON.stringify({name,phone,email})); }catch(e){}
+  const s=current, q=s.q;
+  const payload={
+    _subject:`[플래너 가격조회] ${name} | ${s.t.name} ${won(q.qty)}개`,
+    구분:"AI 패키지 플래너 가격조회", 접수일시:new Date().toLocaleString("ko-KR"),
+    업종:IND_NAME[inputCache.ind], 용도:USE_NAME[inputCache.use], 브랜드:$("brand").value||"-",
+    추천유형:`${s.t.name} (자동견적: ${q.btype})`, 내치수:`${q.w}×${q.d}×${q.h}mm`, 수량:`${won(q.qty)}개`,
+    재질:q.mat, 인쇄:`${q.print}도`, 코팅:q.coat, 후가공:q.ppList.join(", ")||"없음", 주요옵션:q.optList.join(", ")||"없음",
+    화면견적_최저:s.lo, 화면견적_상한:s.hi, 개당예산:inputCache.budget||"-", 견적모델:QUOTE_MODEL,
+    회사명:name, 연락처:phone, 이메일:email
+  };
+  try{ fetch(FORMSPREE,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload)}).catch(()=>{}); }catch(e){}
+  render(state.altIdx); renderAlts();
+  toast("예상 단가를 열었어요. 담당자가 영업일 1일 안에 연락드립니다.");
+});
+
+const IND_NAME={cosmetic:"화장품",food:"식품 선물세트",agri:"농산물",medical:"치과·의료기기",gift:"기업 답례품",goods:"의류·잡화"};
+const USE_NAME={display:"매장 진열",giftset:"선물·증정",ship:"택배 배송"};
+
+function renderAlts(){
+  const open=!!loadUnlock();
+  const alts=$("alts"); alts.innerHTML="";
+  specs.forEach((s,i)=>{
+    const el=document.createElement("div"); el.className="alt"+(i===state.altIdx?" on":"");
+    const price = s.ea==null ? "상담 후 안내" : (open ? `${won(s.lo)}~${won(s.hi)}원` : rough(s.ea));
+    el.innerHTML=`<b>${i===0?"추천 · ":""}${s.t.name}</b><span>${price} · ${s.lead}</span>`;
+    el.onclick=()=>{ render(i); renderAlts(); }; alts.appendChild(el);
+  });
+}
+
+$("go").addEventListener("click",()=>{
+  inputCache=readInput();
+  const vol=inputCache.w*inputCache.d*inputCache.h;
+  const primary=pickPrimary(inputCache.ind,inputCache.use,inputCache.mood,vol);
+  specs = alternatives(primary).map(c=>spec(c,inputCache));
+  state.altIdx=0;
+  const setWrap=$("set"); setWrap.innerHTML="";
+  const recommendSet = {cosmetic:["bag","sticker","band"],food:["bag","card","sticker"],agri:["card","sticker"],medical:["sticker","card"],gift:["bag","card","band"],goods:["bag","sticker","card"]}[inputCache.ind];
+  recommendSet.forEach(k=>{
+    const l=document.createElement("label");
+    l.innerHTML=`<input type="checkbox" value="${k}"> ${SET_ITEMS[k].name}`;
+    setWrap.appendChild(l);
+  });
+  $("empty").style.display="none"; $("vtools").style.display="flex";
+  $("result").classList.add("show"); state.spin=true; state.open=false;
+  render(0); renderAlts();
+  if(window.innerWidth<980) document.querySelector(".viewer").scrollIntoView({behavior:"smooth"});
+});
+
+function summary(){
+  const s=current, inp=inputCache, q=s.q;
+  const sets=[...document.querySelectorAll("#set input:checked")].map(x=>SET_ITEMS[x.value].name);
+  const price = s.ea==null ? "상담 후 안내" : (loadUnlock() ? `${won(s.lo)}~${won(s.hi)}원/EA (예상, VAT 별도)` : `${rough(s.ea)} (예상, VAT 별도)`);
+  return [
+    "[신용판도라 AI 패키지 플래너 요청서]",
+    `업종: ${IND_NAME[inp.ind]} / 용도: ${USE_NAME[inp.use]}`,
+    `브랜드: ${$("brand").value || "-"}`,
+    `제품 크기: ${inp.w}×${inp.d}×${inp.h}mm`,
+    `추천 유형: ${s.t.name} (${s.t.desc})`,
+    `내치수: ${s.iw}×${s.id}×${s.ih}mm`,
+    `재질: ${s.mat}`,
+    `인쇄: ${s.print}`,
+    `후가공: ${s.fin}`,
+    `내부 구성: ${s.inner}`,
+    `수량: ${won(inp.qty)}개 / 개당 예산: ${inp.budget?won(inp.budget)+"원":"-"}`,
+    `예상 단가: ${price} / 예상 납기: ${s.lead}`,
+    `추가 구성: ${sets.length?sets.join(", "):"없음"}`,
+    "로고 파일은 상담 중에 보내드리겠습니다."
+  ].join("\n");
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){ try{ const ta=document.createElement("textarea"); ta.value=t; document.body.appendChild(ta); ta.select(); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch(_){ return false; } }
+}
+$("copy").addEventListener("click",async()=>{ toast(await copyText(summary()) ? "사양 요약을 복사했어요." : "복사가 막혀 있어요. 화면 내용을 직접 복사해 주세요."); });
+$("kakao").addEventListener("click",()=>{
+  copyText(summary()).then(ok=>toast(ok ? "사양을 복사했어요. 카카오톡 상담창에 붙여넣기만 하면 됩니다." : "카카오톡 상담창에서 사양을 알려주세요."));
+});
+
+let tt; function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2600); }
+</script>
+</body>
+</html>
