@@ -116,7 +116,9 @@
     .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
     .logo svg { width: 28px; height: 28px; }
     .nav { display: flex; align-items: center; gap: 28px; }
-    .nav a { text-decoration: none; color: var(--muted); font-size: 0.93rem; font-weight: 500; transition: color .2s; }
+    .nav a { text-decoration: none; color: var(--muted); font-size: 0.93rem; font-weight: 500; transition: color .2s; white-space: nowrap; }
+    .header-actions .btn { white-space: nowrap; }
+    @media (max-width: 1240px) and (min-width: 861px) { .nav { gap: 16px; } .nav a { font-size: 0.86rem; } }
     .nav a:hover { color: var(--text); }
     .header-actions { display: flex; align-items: center; gap: 10px; }
     .menu-toggle { display: none; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: 12px; background: none; cursor: pointer; align-items: center; justify-content: center; }
@@ -459,6 +461,7 @@
         <a href="#cases">제작 사례</a>
         <a href="#process">제작 과정</a>
         <a href="planner.html" data-planner>AI 플래너</a>
+        <a href="scan.html" data-scan>사진 견적</a>
         <a href="#estimate">자동 견적</a>
         <a href="#contact">문의</a>
       </nav>
@@ -638,6 +641,10 @@
           <div><small>사양을 몰라도 괜찮아요 · 제품과 용도만 알려주세요</small><strong>AI 패키지 플래너로 박스 유형·재질·단가 추천받기</strong></div>
           <a href="planner.html" class="btn btn-primary" data-planner>AI 플래너 열기</a>
         </div>
+        <div class="channel" style="margin-bottom:18px">
+          <div><small>지금 쓰는 상자가 있다면 · 휴대폰으로 찍기만 하세요</small><strong>사진 한 장으로 박스 유형·사이즈·재질·예상 단가까지</strong></div>
+          <a href="scan.html" class="btn btn-primary" data-scan>사진으로 견적 받기</a>
+        </div>
         <div class="quote-frame">
           <iframe id="quoteInlineFrame" title="신용판도라 자동 견적 계산기" loading="lazy"></iframe>
         </div>
@@ -712,6 +719,7 @@
       </div>
       <div class="footer-links">
         <a href="planner.html" data-planner>AI 플래너</a>
+        <a href="scan.html" data-scan>사진 견적</a>
         <a href="#estimate">자동 견적</a>
         <a href="#contact">문의</a>
         <a href="#" data-main-site hidden>신용종합패키지</a>
@@ -813,6 +821,7 @@
         else if (t.closest('[data-kakao]')) track('kakao_click');
         else if (t.closest('#caseAsk')) track('case_inquiry', { case_name: text('caseTitle') });
         else if (t.closest('[data-planner]')) track('planner_open');
+        else if (t.closest('[data-scan]')) track('scan_open');
         else if (t.closest('[data-open-quote]')) track('quote_open');
         else if ((el = t.closest('.case-item'))) track('case_view', { case_name: (el.querySelector('.case-name') || {}).textContent || '' });
         else if ((el = t.closest('[data-case-filter]'))) track('case_filter', { filter_name: el.textContent.trim() });
