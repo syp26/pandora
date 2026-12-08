@@ -133,13 +133,27 @@
   .kakao{background:#FEE500;color:#191919}
   .ghost{background:#fff;border:1px solid var(--line)!important;color:var(--ink)}
   .disclaimer{font-size:11px;color:var(--sub);margin-top:12px}
+  .samples{margin-bottom:14px;border:1px solid var(--accent2);background:#fbf8f1;border-radius:12px;padding:12px}
+  .samples .st{font-size:13px;font-weight:700}
+  .samples .ss{font-size:11.5px;color:var(--sub);margin:2px 0 10px}
+  .sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .sbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0;cursor:pointer;overflow:hidden;font-family:inherit;text-align:left;transition:.15s}
+  .sbtn:hover,.sbtn.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(31,58,95,.15)}
+  .sbtn img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#eee}
+  .sbtn span{display:block;font-size:11.5px;font-weight:700;padding:6px 8px;color:var(--ink)}
+  .beta{display:inline-block;font-size:11px;font-weight:700;color:#7a5a00;background:#fff3cd;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:middle}
+  .handoff{display:none}
+  .handoff.show{display:block}
+  .handoff .hp{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+  .handoff img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+  .handoff ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:#3a3e46}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#16181d;color:#fff;padding:11px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
 </style>
 </head>
 <body>
 <header>
-  <h1>신용판도라 <span>사진 견적</span></h1>
+  <h1>신용판도라 <span>사진 견적</span><em class="beta" id="betaBadge" style="font-style:normal;display:none">베타 체험</em></h1>
   <a class="home" href="./">← 신용판도라 홈</a>
   <p>지금 쓰는 상자를 휴대폰으로 찍어 올리세요. AI가 박스 유형·사이즈·재질·인쇄·후가공을 읽고, 내 로고를 입힌 3D와 예상 단가까지 보여드립니다.</p>
 </header>
@@ -149,6 +163,12 @@
   <div class="card" id="inputCard">
     <div class="step">STEP 1</div>
     <h2>상자를 찍어 주세요</h2>
+
+    <div class="samples" id="samples" style="display:none">
+      <div class="st">예시 상자로 먼저 체험해 보세요</div>
+      <div class="ss">신용판도라가 실제로 만든 상자예요. 누르면 AI가 사진을 읽는 과정을 보여드려요.</div>
+      <div class="sgrid" id="sgrid"></div>
+    </div>
 
     <div class="tipbar"><span>📏</span><div><b>A4 용지나 신용카드</b>를 상자 옆에 두고 찍으면 사이즈가 훨씬 정확해져요. 첫 번째 사진은 <b>세 면이 보이게 비스듬히</b> 찍어 주세요.</div></div>
 
@@ -197,7 +217,7 @@
     <div class="viewer" id="viewer">
       <canvas id="three"></canvas>
       <div class="empty" id="empty"><div class="big">📷</div><div>상자 사진을 올리고 [AI로 상자 분석하기]를 누르면<br>내 상자를 3D로 다시 만들어 보여드립니다.</div></div>
-      <div class="demo" id="demoBadge">미리보기 모드 · 예시 분석 결과</div>
+      <div class="demo" id="demoBadge">베타 체험 · 예시 상자 분석</div>
       <div class="vbadge" id="vbadge"></div>
       <div class="vtools" id="vtools">
         <button data-act="open">열기 / 닫기</button>
@@ -211,6 +231,26 @@
         <div class="scanmsg" id="scanMsg">상자 형태를 읽고 있어요</div>
         <div class="scansub">보통 10~20초 걸려요</div>
       </div>
+    </div>
+
+    <div class="card handoff" id="handoff">
+      <div class="step">사진 접수 안내</div>
+      <h2>올려주신 사진은 담당자가 직접 보고 견적을 드려요</h2>
+      <div class="hp">
+        <img id="hoImg" alt="올리신 상자 사진">
+        <div style="flex:1;min-width:220px">
+          <div style="font-size:13.5px;color:#30343c">AI 사진 견적은 지금 <b>베타 체험 기간</b>이라 예시 상자로만 분석을 보여드리고 있어요. 지금 쓰시는 상자는 사진을 카카오톡으로 보내주시면 담당자가 직접 보고 영업일 1일 안에 견적을 안내해 드립니다.</div>
+          <ul>
+            <li>사진과 함께 <b>수량</b>, 아는 <b>치수</b>를 알려주시면 더 빨라요.</li>
+            <li>바꾸고 싶은 점(더 고급스럽게, 사이즈 변경 등)도 같이 적어 주세요.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="cta">
+        <a class="kakao" id="hoKakao" href="https://pf.kakao.com/_LWuKxl/chat" target="_blank" rel="noopener">카카오톡으로 사진 보내기</a>
+        <button class="ghost" id="hoSample">예시 상자로 AI 체험하기</button>
+      </div>
+      <div class="disclaimer">올리신 사진은 이 화면에서만 보이고 어디에도 전송되거나 저장되지 않아요. 카카오톡 상담창에서 사진을 직접 첨부해 주세요.</div>
     </div>
 
     <div class="card result" id="result">
@@ -341,7 +381,43 @@ const KAKAO_URL  = "https://pf.kakao.com/_LWuKxl/chat";
 const GA4_ID     = "G-9LV07JX4B7";
 const QUOTE_MODEL = "photo-scan-v1 / 견적모델 v5-2026-11";
 
-const DEMO = !WORKER_URL || new URLSearchParams(location.search).has("demo");
+const DEMO = !WORKER_URL || new URLSearchParams(location.search).has("demo");   // 체험 모드: 예시 상자만 분석, 고객 사진은 카카오톡 상담으로 연결
+
+/* 체험용 예시 상자 (신용판도라 실제 제작 사진 + 미리 준비한 분석 결과) */
+const SAMPLES = [
+  {key:"pet", label:"PET 창 단상자", src:"assets/images/lineup/pet.webp", result:{
+    is_box:true, box_type:"B형 단상자", box_type_confidence:"high",
+    box_type_reason:"한 장을 접어 만든 꽂이식 단상자이고, 정면에 투명 창과 윗날개에 걸이 구멍이 있는 진열형 구조예요.",
+    form:"tuck",
+    dimensions:{width_mm:110, depth_mm:80, height_mm:190, ratio_wdh:[1,0.727,1.727], method:"estimate", reference_object:"없음", confidence:"low", note:"기준 물체가 없어 진열용 단상자의 일반적인 크기로 추정했어요. 한 변만 재서 넣어 주시면 정확해져요."},
+    material:"골판지 합지", material_confidence:"medium", material_note:"윗부분 단면에 얇은 골이 보여 인쇄지를 합지한 E골 골판지로 보여요.", flute:"E골",
+    print_colors:"4", coating:"유광 라미네이팅", post_process:["도무송 (칼선)"], options:["PET 투명창"], finish_confidence:"high",
+    logo:{present:true, image_index:0, bbox:{x:0.38,y:0.72,w:0.245,h:0.13}, text:"화재 대피용 구조 손수건", description:"정면 아래 제품명"},
+    box_color:"#b3262e", ink_color:"#ffffff",
+    summary:"빨간 바탕에 풀컬러 인쇄, 유광 코팅을 한 진열용 단상자예요. 정면에 PET 투명 창, 윗날개에 걸이 구멍 칼선이 들어가 있어요.",
+    retake_tips:["상자 옆에 신용카드를 두고 찍으면 사이즈를 더 정확히 계산할 수 있어요."]}},
+  {key:"sb", label:"싸바리 선물박스", src:"assets/images/lineup/sb.webp", result:{
+    is_box:true, box_type:"상하 싸바리 박스", box_type_confidence:"high",
+    box_type_reason:"두꺼운 합지에 겉지를 감싼 단단한 박스이고, 뚜껑을 위로 들어 올려 여는 상하 분리형이에요.",
+    form:"lid",
+    dimensions:{width_mm:300, depth_mm:110, height_mm:45, ratio_wdh:[1,0.367,0.15], method:"estimate", reference_object:"없음", confidence:"low", note:"길고 납작한 비율로 보아 펜·소품 세트용 크기로 추정했어요."},
+    material:"싸바리 (갱판지+외지)", material_confidence:"high", material_note:"모서리가 각지고 두꺼워 갱판지 합지에 색지를 감싼 싸바리예요. 뚜껑은 검정, 몸통은 빨강 색지예요.", flute:"해당 없음",
+    print_colors:"0", coating:"없음", post_process:[], options:[], finish_confidence:"medium",
+    logo:{present:false}, box_color:"#2b2d33", ink_color:"#c8a35a",
+    summary:"검정 뚜껑과 빨간 몸통의 투톤 상하 싸바리 박스예요. 인쇄 없이 색지 자체로 고급스러움을 낸 구성이에요.",
+    retake_tips:["뚜껑을 연 내부 사진이 있으면 내부 트레이 필요 여부도 판단할 수 있어요."]}},
+  {key:"gc", label:"골판지 택배박스", src:"assets/images/lineup/gc.webp", result:{
+    is_box:true, box_type:"G형 골판지 박스", box_type_confidence:"high",
+    box_type_reason:"단면에 골이 보이는 골판지를 접어 만들었고, 앞날개를 끼워 닫는 택배형(메일러) 구조예요.",
+    form:"mailer",
+    dimensions:{width_mm:250, depth_mm:180, height_mm:70, ratio_wdh:[1,0.72,0.28], method:"estimate", reference_object:"없음", confidence:"low", note:"납작한 택배형 박스의 일반적인 크기로 추정했어요."},
+    material:"골판지 (E/B골)", material_confidence:"high", material_note:"크라프트 색 골판지이고 골이 얇아 E골로 보여요.", flute:"E골",
+    print_colors:"0", coating:"없음", post_process:[], options:[], finish_confidence:"high",
+    logo:{present:false}, box_color:"#c9a77c", ink_color:"#3a2a1a",
+    summary:"인쇄 없는 크라프트 E골 골판지로 만든 택배형 박스예요. 테이프 없이 앞날개를 끼워 닫아 포장이 빨라요.",
+    retake_tips:[]}},
+];
+let sampleKey=null;
 
 /* GA4 */
 window.dataLayer = window.dataLayer || [];
@@ -528,11 +604,57 @@ async function addPhoto(i,file){
     URL.revokeObjectURL(src);
     const url=cv.toDataURL("image/jpeg",0.82);
     photos[i]={url, canvas:cv};
+    if(sampleKey){ sampleKey=null; document.querySelectorAll(".sbtn").forEach(b=>b.classList.remove("on")); }
     buildSlots();
     track("scan_photo_add",{slot:i+1});
   }catch(e){ toast("이 사진은 열 수 없어요. 다른 사진을 골라 주세요."); }
 }
 buildSlots();
+
+async function loadSample(sm){
+  try{
+    const im=await loadImage(sm.src);
+    const cv=document.createElement("canvas"); cv.width=im.naturalWidth; cv.height=im.naturalHeight;
+    cv.getContext("2d").drawImage(im,0,0);
+    for(let i=0;i<4;i++) photos[i]=null;
+    photos[0]={url:cv.toDataURL("image/jpeg",0.85), canvas:cv};
+    sampleKey=sm.key; buildSlots();
+    document.querySelectorAll(".sbtn").forEach(b=>b.classList.toggle("on", b.dataset.k===sm.key));
+    track("scan_sample",{sample:sm.key});
+    $("go").click();
+  }catch(e){ toast("예시 사진을 불러오지 못했어요."); }
+}
+if(DEMO){
+  $("samples").style.display="block"; $("betaBadge").style.display="inline-block";
+  document.querySelector(".privacy").textContent="베타 체험 기간에는 예시 상자로 AI 분석을 보여드려요. 올리신 사진은 이 화면에서만 보이고 어디에도 전송되지 않아요.";
+  SAMPLES.forEach(sm=>{
+    const b=document.createElement("button"); b.type="button"; b.className="sbtn"; b.dataset.k=sm.key;
+    const im=document.createElement("img"); im.src=sm.src; im.alt=sm.label; im.loading="lazy";
+    const sp=document.createElement("span"); sp.textContent=sm.label;
+    b.append(im,sp); b.addEventListener("click",()=>loadSample(sm)); $("sgrid").appendChild(b);
+  });
+}
+function showHandoff(){
+  stopScanUI();
+  ai=null; $("result").classList.remove("show"); $("vtools").style.display="none"; $("vbadge").style.display="none"; $("demoBadge").style.display="none"; clearGroup();
+  $("empty").style.display="";
+  $("hoImg").src=photos.find(Boolean).url;
+  $("handoff").classList.add("show");
+  track("scan_handoff");
+  $("handoff").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function handoffText(){
+  const e=knownEdge();
+  return ["[신용판도라 사진 견적 요청]",
+    "지금 쓰는 상자 사진을 보내드립니다.",
+    `수량: ${won(+$("qty0").value)}개`,
+    e?`실측: ${({width:"가로",depth:"세로",height:"높이"})[e.side]} ${e.mm}mm`:"",
+    $("ref").value?`함께 찍은 기준 물체: ${$("ref").value}`:"",
+    $("memo").value.trim()?`요청 사항: ${$("memo").value.trim()}`:"",
+    "(사진 첨부)"].filter(Boolean).join("\n");
+}
+$("hoKakao").addEventListener("click",()=>{ track("scan_kakao",{box_type:"handoff"}); copyText(handoffText()).then(ok=>toast(ok?"요청 내용을 복사했어요. 상담창에 붙여넣고 사진을 첨부해 주세요.":"상담창에 사진과 수량을 보내 주세요.")); });
+$("hoSample").addEventListener("click",()=>{ $("handoff").classList.remove("show"); $("samples").scrollIntoView({behavior:"smooth",block:"center"}); });
 
 /* =========================================================
    5. AI 분석 요청
@@ -567,9 +689,12 @@ $("go").addEventListener("click", async ()=>{
   track("scan_analyze_start",{photos:list.length, edge:!!knownEdge(), ref:$("ref").value||"none"});
   try{
     let result;
+    $("handoff").classList.remove("show"); $("result").classList.remove("show");
     if(DEMO){
       await new Promise(r=>setTimeout(r,2800));
-      result = demoResult();
+      const sm=SAMPLES.find(x=>x.key===sampleKey);
+      if(!sm){ showHandoff(); return; }
+      result = JSON.parse(JSON.stringify(sm.result));
     } else {
       const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),70000);
       const res=await fetch(WORKER_URL.replace(/\/$/,"")+"/analyze",{
@@ -594,21 +719,6 @@ $("go").addEventListener("click", async ()=>{
     $("go").disabled=false; $("go").textContent="AI로 다시 분석하기";
   }
 });
-
-function demoResult(){
-  return {
-    is_box:true, box_type:"B형 단상자", box_type_confidence:"high",
-    box_type_reason:"얇은 흰 판지 한 장을 접어 만들었고 위아래 날개를 꽂아 닫는 구조라 B형 단상자로 보입니다. (예시 결과)",
-    form:"tuck",
-    dimensions:{width_mm:70, depth_mm:40, height_mm:140, ratio_wdh:[1,0.571,2], method:"reference", reference_object:"신용카드", confidence:"medium", note:"옆에 놓인 신용카드 크기로 환산했습니다. (예시 결과)"},
-    material:"아이보리 300~350g", material_confidence:"medium", material_note:"단면이 흰색이고 얇아 아이보리 350g 전후로 보입니다.", flute:"해당 없음",
-    print_colors:"4", coating:"무광 라미네이팅", post_process:["금박/은박"], options:[], finish_confidence:"medium",
-    logo:{present:true, image_index:0, bbox:{x:0.3,y:0.3,w:0.4,h:0.3}, text:"", description:"정면 가운데 로고"},
-    box_color:"#f3efe8", ink_color:"#1f3a5f",
-    summary:"미리보기 모드라 실제 사진 대신 예시 결과를 보여드려요. 서버를 연결하면 올리신 사진을 AI가 직접 분석합니다.",
-    retake_tips:["상자 옆에 신용카드나 A4 용지를 두고 다시 찍으면 사이즈가 더 정확해져요."]
-  };
-}
 
 /* =========================================================
    6. 결과 적용 · 수정
@@ -749,6 +859,7 @@ $("logoFile").addEventListener("change",async e=>{
 $("logoOff").addEventListener("click",()=>{ logoMode = logoMode==="off" && logoImg ? "photo" : "off"; $("logoOff").textContent = logoMode==="off" ? "로고 넣고 보기" : "로고 빼고 보기"; update(); });
 $("again").addEventListener("click",()=>{
   for(let i=0;i<4;i++) photos[i]=null; buildSlots();
+  sampleKey=null; document.querySelectorAll(".sbtn").forEach(b=>b.classList.remove("on")); $("handoff").classList.remove("show");
   ai=null; $("result").classList.remove("show"); $("vtools").style.display="none"; $("vbadge").style.display="none"; $("empty").style.display=""; clearGroup();
   $("go").textContent="AI로 상자 분석하기"; $("inputCard").scrollIntoView({behavior:"smooth"});
 });
